@@ -23,6 +23,7 @@ class Config:
         )
 
     def store(self):
-        c = {"prefix": self.prefix, "token": self.token}
+        # Write back every key from the file, not just prefix and token
+        self.config.update({"prefix": self.prefix, "token": self.token})
         with open(self.filename, "w") as file:
-            json.dump(c, file)
+            json.dump(self.config, file)

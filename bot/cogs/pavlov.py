@@ -2,8 +2,7 @@ import logging
 import re
 import sys
 import traceback
-import subprocess
-import json
+import time
 from asyncio.exceptions import TimeoutError
 from datetime import datetime
 
@@ -26,6 +25,9 @@ from bot.utils.text_to_image import text_to_image
 # Everyone - RefreshList, InspectPlayer, ServerInfo
 # Ban – Told to fuck off
 
+
+MODIO_PAVLOV_GAME_ID = 3959
+MAP_CACHE_SECONDS = 24 * 60 * 60  # map names rarely change; avoids one mod.io request per map per command
 
 ANYONEPLAYING_ROW_FORMAT = (
     "{alias:^15} | {server_name:^36.36} | {map_name:^36.36} "
@@ -55,20 +57,31 @@ class Pavlov(commands.Cog):
         logging.info(f"{type(self).__name__} Cog ready.")
 
     async def get_map_alias(self, map_label: str) -> [str, str]:
-        if map_label in self._map_aliases:
-            _map = self._map_aliases.get(map_label)
-            return _map.get("name"), _map.get("image")
+        cached = self._map_aliases.get(map_label)
+        if cached and time.monotonic() - cached["fetched"] < MAP_CACHE_SECONDS:
+            return cached.get("name"), cached.get("image")
         try:
             map_id = map_label.split("UGC")[1]
-            curl_command = f'curl -s -X GET "{config.apiPATH}/games/3959/mods/{map_id}?api_key={config.apiKEY}" -H "Accept: application/json"'
-            process = subprocess.Popen(curl_command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            output, _ = process.communicate()
-            data = json.loads(output)
+            url = f"{config.apiPATH}/games/{MODIO_PAVLOV_GAME_ID}/mods/{map_id}"
+            async with self.bot.aiohttp.get(
+                url, params={"api_key": config.apiKEY}, headers={"Accept": "application/json"}
+            ) as response:
+                response.raise_for_status()
+                data = await response.json(content_type=None)
             map_name = data.get("name")
             map_image = data.get("logo", {}).get("original")
+            if map_name:
+                self._map_aliases[map_label] = {
+                    "name": map_name,
+                    "image": map_image,
+                    "fetched": time.monotonic(),
+                }
             return map_name, map_image
+        except aiohttp.ClientResponseError as ex:
+            # Don't log str(ex): it contains the request URL, which carries the API key
+            logging.error(f"Getting map label {map_label} failed: mod.io returned HTTP {ex.status}")
         except Exception as ex:
-            logging.error(f"Getting map label {map_label} failed with {ex}")
+            logging.error(f"Getting map label {map_label} failed: {type(ex).__name__}")
         return None, None
 
     @commands.command()
@@ -456,10 +469,11 @@ class Pavlov(commands.Cog):
         desc = f"\n{players_header}\n{'-' * len(players_header)}\n"
 
         try:
-            curl_command = f'curl -s -X GET "{config.pav_push_URL}" -H "Accept: application/json"'
-            process = subprocess.Popen(curl_command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            output, _ = process.communicate()
-            data = json.loads(output)
+            async with self.bot.aiohttp.get(
+                config.pav_push_URL, headers={"Accept": "application/json"}
+            ) as response:
+                response.raise_for_status()
+                data = await response.json(content_type=None)
             for server in data["servers"]:
                 players_count = server["slots"]
                 players_max = server["maxSlots"]
@@ -473,7 +487,7 @@ class Pavlov(commands.Cog):
                 player_count=players_count,
                 )
                 desc += "\n"
-        except (ConnectionRefusedError, OSError, TimeoutError):
+        except (ConnectionRefusedError, OSError, TimeoutError, aiohttp.ClientError, ValueError):
             desc += PUSHSERVER_ROW_FORMAT.format(
                 server_name="SERVER UNAVAILABLE",
                 map_name="N/A",

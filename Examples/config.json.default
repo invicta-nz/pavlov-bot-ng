@@ -1,1 +1,1 @@
-{"prefix": ";", "token": "replacemewithdiscordtoken", "default_server": "default"}
+{"prefix": ";", "token": "replacemewithdiscordtoken", "default_server": "default", "apiPATH": "https://api.mod.io/v1", "apiKEY": "replacemewithmodioapikey", "pav_push_URL": ""}
