@@ -1,6 +1,15 @@
 # CLAUDE.md
 
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+
+
+Goal: migrate from discord-py 1.7.3 to discord.py 2.x and Discord API v10 and update all dependencies
+Keep the existing behaviour of commands unless I say otherwise.
+Work on one feature at a time.
+Never put tokens in code. Read them from the environment.
+
 
 ## What this is
 
