@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "35a05439b8c977bda555d36e71aba3195792fa589d1be9d9917ba001f81d8351"
+            "sha256": "2ab80ced251e0caa3c6ffe8aef924464fda498c33ef167e0c856a38fe7591626"
         },
         "pipfile-spec": 6,
         "requires": {},
@@ -96,15 +96,6 @@
             ],
             "markers": "python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3, 3.4'",
             "version": "==4.0.0"
-        },
-        "discord-components": {
-            "file": "https://github.com/kiki7000/discord.py-components/archive/refs/tags/2.1.2.tar.gz",
-            "hashes": [
-                "sha256:82b8f65061153e4df7212cf59801373ede7a3764a2b96cdd03be442da5fda486",
-                "sha256:872930fcce1ee1597acfe011fbc457171589423467830648d3b39ae78775b75a",
-                "sha256:c80980a29a198a6252fa0a71ae769dba61f11b0d184cbd62def54cc808ae9510"
-            ],
-            "version": "==2.1.2"
         },
         "discord-py": {
             "hashes": [

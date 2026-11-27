@@ -1,11 +1,9 @@
 import logging
 
 import discord
-import discord_components
 from discord.ext import commands
 
 from bot.utils import SteamPlayer, config, servers
-from bot.utils.interactions import spawn_player_select
 from bot.utils.pavlov import check_perm_moderator, exec_server_command
 from bot.utils.players import (
     exec_command_all_players,
@@ -28,7 +26,6 @@ class PavlovMod(commands.Cog):
         ctx,
         player_arg: str,
         server_name: str = config.default_server,
-        __interaction: discord_components.Interaction = None,
     ):
         """`{prefix}ban <player_id> <server_name/all>`
         **Description**: Adds a player to blacklist.txt on a server. If "all" is given, bans on all servers
@@ -38,31 +35,20 @@ class PavlovMod(commands.Cog):
         if server_name.casefold() != "all":
             if not await check_perm_moderator(ctx, server_name):
                 return
-        if ctx.interaction_exec:
-            player_arg, __interaction = await spawn_player_select(ctx, server_name, __interaction)
-            if player_arg == "NoPlayers":
-                embed = discord.Embed(title=f"**No players on `{server_name}`**")
-                await __interaction.send(embed=embed)
-                return
-            data, _ = await exec_server_command(ctx, server_name, f"Ban {player_arg}")
+        player = SteamPlayer.convert(player_arg)
+        banned_servers = []
+        if server_name.casefold() == "all":
+            for server in servers.get_names():
+                if not await check_perm_moderator(ctx, server):
+                    pass
+                else:
+                    data, _ = await exec_server_command(ctx, server, f"Ban {player.unique_id}")
+                    banned_servers.append(server)
         else:
-            player = SteamPlayer.convert(player_arg)
-            banned_servers = []
-            if server_name.casefold() == "all":
-                for server in servers.get_names():
-                    if not await check_perm_moderator(ctx, server):
-                        pass
-                    else:
-                        data, _ = await exec_server_command(ctx, server, f"Ban {player.unique_id}")
-                        banned_servers.append(server)
-            else:
-                data, _ = await exec_server_command(ctx, server_name, f"Ban {player.unique_id}")
-                banned_servers.append(server_name)
+            data, _ = await exec_server_command(ctx, server_name, f"Ban {player.unique_id}")
+            banned_servers.append(server_name)
         embed = discord.Embed(title=f"**Ban {player_arg} {' '.join(banned_servers)}** \n")
         embed = await parse_player_command_results(ctx, data, embed, server_name)
-        if ctx.interaction_exec:
-            await __interaction.send(embed=embed)
-            return
         await ctx.send(embed=embed)
 
     @commands.command()
@@ -71,7 +57,6 @@ class PavlovMod(commands.Cog):
         ctx,
         player_arg: str,
         server_name: str = config.default_server,
-        __interaction: discord_components.Interaction = None,
     ):
         """`{prefix}kill <player_id/all/team> <server_name>`
         **Description**: Kills a player, or a team or all players
@@ -80,12 +65,6 @@ class PavlovMod(commands.Cog):
         """
         if not await check_perm_moderator(ctx, server_name):
             return
-        if ctx.interaction_exec:
-            player_arg, __interaction = await spawn_player_select(ctx, server_name, __interaction)
-            if player_arg == "NoPlayers":
-                embed = discord.Embed(title=f"**No players on `{server_name}`**")
-                await __interaction.send(embed=embed)
-                return
         if player_arg.casefold() == "all" or player_arg.startswith("team"):
             if player_arg.casefold() == "all":
                 data = await exec_command_all_players(ctx, server_name, f"Kill all ")
@@ -94,16 +73,10 @@ class PavlovMod(commands.Cog):
                     ctx, server_name, player_arg, f"Kill team "
                 )
         else:
-            if ctx.interaction_exec:
-                data, _ = await exec_server_command(ctx, server_name, f"Kill {player_arg}")
-            else:
-                player = SteamPlayer.convert(player_arg)
-                data, _ = await exec_server_command(ctx, server_name, f"Kill {player.unique_id} ")
+            player = SteamPlayer.convert(player_arg)
+            data, _ = await exec_server_command(ctx, server_name, f"Kill {player.unique_id} ")
         embed = discord.Embed(title=f"**Kill {player_arg} ** \n")
         embed = await parse_player_command_results(ctx, data, embed, server_name)
-        if ctx.interaction_exec:
-            await __interaction.send(embed=embed)
-            return
         if ctx.batch_exec:
             return embed.description
         await ctx.send(embed=embed)
@@ -114,7 +87,6 @@ class PavlovMod(commands.Cog):
         ctx,
         player_arg: str,
         server_name: str = config.default_server,
-        __interaction: discord_components.Interaction = None,
     ):
         """`{prefix}kick <player_id> <server_name>`
         **Description**: Kicks a player from the specified server.
@@ -123,21 +95,10 @@ class PavlovMod(commands.Cog):
         """
         if not await check_perm_moderator(ctx, server_name):
             return
-        if ctx.interaction_exec:
-            player_arg, __interaction = await spawn_player_select(ctx, server_name, __interaction)
-            if player_arg == "NoPlayers":
-                embed = discord.Embed(title=f"**No players on `{server_name}`**")
-                await __interaction.send(embed=embed)
-                return
-            data, _ = await exec_server_command(ctx, server_name, f"Kick {player_arg}")
-        else:
-            player = SteamPlayer.convert(player_arg)
-            data, _ = await exec_server_command(ctx, server_name, f"Kick {player.unique_id}")
+        player = SteamPlayer.convert(player_arg)
+        data, _ = await exec_server_command(ctx, server_name, f"Kick {player.unique_id}")
         embed = discord.Embed(title=f"**Kick {player_arg} ** \n")
         embed = await parse_player_command_results(ctx, data, embed, server_name)
-        if ctx.interaction_exec:
-            await __interaction.send(embed=embed)
-            return
         await ctx.send(embed=embed)
 
     @commands.command()
@@ -223,7 +184,6 @@ class PavlovMod(commands.Cog):
         player_arg: str,
         dmg: str,
         server_name: str = config.default_server,
-        __interaction: discord_components.Interaction = None,
     ):
         """`{prefix}slap <player_id/all/team> <damage_amount> <server_name>`
         **Description**: Slaps a player for a specified damage amount.
@@ -232,12 +192,6 @@ class PavlovMod(commands.Cog):
         """
         if not await check_perm_moderator(ctx, server_name):
             return
-        if ctx.interaction_exec:
-            player_arg, __interaction = await spawn_player_select(ctx, server_name, __interaction)
-            if player_arg == "NoPlayers":
-                embed = discord.Embed(title=f"**No players on `{server_name}`**")
-                await __interaction.send(embed=embed)
-                return
         if player_arg.casefold() == "all" or player_arg.startswith("team"):
             if player_arg.casefold() == "all":
                 data = await exec_command_all_players(ctx, server_name, f"Slap all {dmg}")
@@ -246,20 +200,14 @@ class PavlovMod(commands.Cog):
                     ctx, server_name, player_arg, f"Slap team {dmg}"
                 )
         else:
-            if ctx.interaction_exec:
-                data, _ = await exec_server_command(ctx, server_name, f"Slap {player_arg} {dmg}")
-            else:
-                player = SteamPlayer.convert(player_arg)
-                data, _ = await exec_server_command(
-                    ctx, server_name, f"Slap {player.unique_id} {dmg}"
-                )
+            player = SteamPlayer.convert(player_arg)
+            data, _ = await exec_server_command(
+                ctx, server_name, f"Slap {player.unique_id} {dmg}"
+            )
         embed = discord.Embed(title=f"**Slap {player_arg} {dmg}** \n")
         embed = await parse_player_command_results(ctx, data, embed, server_name)
         if ctx.batch_exec:
             return embed.description
-        elif ctx.interaction_exec:
-            await __interaction.send(embed=embed)
-            return
         await ctx.send(embed=embed)
 
     @commands.command()
@@ -269,7 +217,6 @@ class PavlovMod(commands.Cog):
         player_arg: str,
         karma: str,
         server_name: str = config.default_server,
-        __interaction: discord_components.Interaction = None,
     ):
         """`{prefix}tttsetkarma <player_id/all> <karma_amount> <server_name>`
         **Description**: Sets the amount of karma a player has.
@@ -278,32 +225,17 @@ class PavlovMod(commands.Cog):
         """
         if not await check_perm_moderator(ctx, server_name):
             return
-        if ctx.interaction_exec:
-            player_arg, __interaction = await spawn_player_select(ctx, server_name, __interaction)
-            if player_arg == "NoPlayers":
-                embed = discord.Embed(title=f"**No players on `{server_name}`**")
-                await __interaction.send(embed=embed)
-                return
         if player_arg.casefold() == "all":
-            if player_arg.casefold() == "all":
-                data = await exec_command_all_players(ctx, server_name, f"tttsetkarma all {karma}")
+            data = await exec_command_all_players(ctx, server_name, f"tttsetkarma all {karma}")
         else:
-            if ctx.interaction_exec:
-                data, _ = await exec_server_command(
-                    ctx, server_name, f"tttsetkarma {player_arg} {karma}"
-                )
-            else:
-                player = SteamPlayer.convert(player_arg)
-                data, _ = await exec_server_command(
-                    ctx, server_name, f"tttsetkarma {player.unique_id} {karma}"
-                )
+            player = SteamPlayer.convert(player_arg)
+            data, _ = await exec_server_command(
+                ctx, server_name, f"tttsetkarma {player.unique_id} {karma}"
+            )
         embed = discord.Embed(title=f"**TTTSetKarma {player_arg} {karma}** \n")
         embed = await parse_player_command_results(ctx, data, embed, server_name)
         if ctx.batch_exec:
             return embed.description
-        elif ctx.interaction_exec:
-            await __interaction.send(embed=embed)
-            return
         await ctx.send(embed=embed)
 
     @commands.command()
@@ -312,7 +244,6 @@ class PavlovMod(commands.Cog):
         ctx,
         player_arg: str,
         server_name: str = config.default_server,
-        __interaction: discord_components.Interaction = None,
     ):
         """`{prefix}tttflushkarma <player_id/all> <server_name>`
         **Description**: Resets a player's karma.
@@ -321,30 +252,17 @@ class PavlovMod(commands.Cog):
         """
         if not await check_perm_moderator(ctx, server_name):
             return
-        if ctx.interaction_exec:
-            player_arg, __interaction = await spawn_player_select(ctx, server_name, __interaction)
-            if player_arg == "NoPlayers":
-                embed = discord.Embed(title=f"**No players on `{server_name}`**")
-                await __interaction.send(embed=embed)
-                return
         if player_arg.casefold() == "all":
-            if player_arg.casefold() == "all":
-                data = await exec_command_all_players(ctx, server_name, f"tttflushkarma all ")
+            data = await exec_command_all_players(ctx, server_name, f"tttflushkarma all ")
         else:
-            if ctx.interaction_exec:
-                data, _ = await exec_server_command(ctx, server_name, f"tttflushkarma {player_arg}")
-            else:
-                player = SteamPlayer.convert(player_arg)
-                data, _ = await exec_server_command(
-                    ctx, server_name, f"tttflushkarma {player.unique_id}"
-                )
+            player = SteamPlayer.convert(player_arg)
+            data, _ = await exec_server_command(
+                ctx, server_name, f"tttflushkarma {player.unique_id}"
+            )
         embed = discord.Embed(title=f"**tttflushkarma {player_arg}** \n")
         embed = await parse_player_command_results(ctx, data, embed, server_name)
         if ctx.batch_exec:
             return embed.description
-        elif ctx.interaction_exec:
-            await __interaction.send(embed=embed)
-            return
         await ctx.send(embed=embed)
 
     @commands.command()

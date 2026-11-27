@@ -59,13 +59,11 @@ Note that server names are processed case insensitive, so server named "Rush" ca
 
 If you only have one server, if you name it `default` in servers.json and you can skip defining a server in all commands that require one as `default` will be used automatically. This default name can be changed in `config.json` 
 
-*Optional but highly recommended*: Copy aliases.json.default file from Examples directory to `/home/steam/pavlov-bot/aliases.json` and edit as required for your servers. Maps and players can be called using either UGC### for maps or SteamID/EOSID or aliases defined in this file using these ID formats. Teams are setup as arrays of SteamIDs/EOSIDs for use with `;matchsetup` and `;gamesetup` commands. Empty team aliases are required to use ``;teamsetup`` command.    
+*Optional but highly recommended*: Copy aliases.json.default file from Examples directory to `/home/steam/pavlov-bot/aliases.json` and edit as required for your servers. Maps and players can be called using either UGC### for maps or SteamID/EOSID or aliases defined in this file using these ID formats. Teams are setup as arrays of SteamIDs/EOSIDs for use with the `;matchsetup` command. Empty team aliases are required to use ``;teamsetup`` command.    
 
 *Optional advanced feature*: Copy commands.json.default file from Examples directory to `/home/steam/pavlov-bot/commands.json` and edit as required. By default, all commands require Admin permission unless the "permission" field contains "All", "Captain" or "Mod" which grants execution rights to that level and higher.  Note that all commands will be run as the steam user. If you want to allow commands to call scripts requiring root permission, you will need to configure sudo to allow this. 
 
 *Optional advanced feature*: Copy polling.json.default file from Examples directory to `/home/steam/pavlov-bot/polling.json` and edit as required. This feature allows for continuous monitoring of servers for player count and sending messages to discord at customizable low, medium and high player counts. Autobalance feature kicks/bans team killers and keeps teams numerically balanced (intended for PUSH servers)
-
-*Optional advanced feature*: If you intend to use `;menu` or `;gamesetup` button based control, copy lists.json.default file from Examples directory to `/home/steam/pavlov-bot/lists.json` and edit as required.  to control entries in dropdown lists for items and maps. 
 
 ## Setup your bot with discord
 Follow instructions [here](https://discordpy.readthedocs.io/en/latest/discord.html#).    
@@ -153,7 +151,6 @@ In addition to the implemented RCON commands, the bot has a few advanced functio
 * Aliases as defined in aliases.json file allow UGC###/SteamID for maps and players to be called with easy to remember aliases. ``;aliases`` will list player and map aliases defined. ``;teams`` will list teams defined with ``;teams <teamname>`` providing list of players
 * Team managment commands (``;ringer add, ;ringer delete, ;ringer reset``) allow dynamic addition of temporary players to teams defined in aliases.json. ``;teamsetup`` allows for quick creation of ad-hoc teams using an empty team name defined in aliases.json
 * ``;teamsetup player1,player2,player3,player4,player5 <team alias>`` will allow for quick ad-hoc team creation. Make a pair of blank teams in aliases.json to fill with players. 
-* ``;gamesetup`` will spawn menu buttons in discord allowing control of an SND match using Discord buttons from within VR. Choose server to control, teams to play and then trigger match setups and switchmap commands. Other buttons are available after certain commands to either enter gamesetup or ResetSND. 
 * ``;matchsetup <CT Team> <T Team> <server>`` using the teams setup in aliases.json and with team management commands will push players to the correct teams in game, pause 10 seconds then issue ResetSND
 * ``;anyoneplaying`` will give a summary report of all servers controlled by the bot
 * ``;custom "<command string>" <server>`` will pass the command string along to RCON and presents back whatever data is returned (if any). This is useful for maps with rcon interfaces
@@ -164,9 +161,6 @@ In addition to the implemented RCON commands, the bot has a few advanced functio
 * Command shortcuts: `;switchmap` can be shortened to `;map` and `;rotatemap` can be shortened to `;next`
 * `;switchmap` command can accept either map aliases, UGC### or full URLs from workshop like "https://steamcommunity.com/sharedfiles/filedetails/?id=1664873782"
 * A set of commands which can apply to an individual player, a team or all players: ``;giveitem``, ``;slap``, ``;kill``, ``;switchplayerskins`` and ``;givecash``. These can take either an alias/steamID/q-questname, the keyword "all" or the keywords "teamblue/teamred/team0/team1" to apply command to an individual player, all players, or players on a team. 
-* `;menu` command will spawn a buttons based menu for admin control of server with ban, kick, Godmode and item spawning available from within VR via virtual desktop.
-
-  ***Please note*: There are some known issues with the menu if more than one admin is attempting to use at once. Also known not to work well with servers with high playercount (<10) due to delays in returning long player list**
 ##Polling features 
 Pavlov-bot now has the ability to constantly poll servers looking for players or conditions and either take actions or make discord posts. This is configured using polling.json (see example file)
 * Player polling: Monitors servers looking for players. Posts to Discord channels when player count hits low, med and high numbers and can ping roles.

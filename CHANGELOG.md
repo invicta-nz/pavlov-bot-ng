@@ -1,5 +1,10 @@
 # Changelog
 
+##v0.8.0 - 2026-11-28
+- Removed the button and dropdown UI: `;menu` and `;gamesetup` are gone, and `;switchmap` and `;teamsetup` no longer post follow-up buttons. Every action they offered is still available as a typed command (`;matchsetup`, `;switchmap`, `;resetsnd`, `;kick`, `;ban`, `;giveitem`, etc.)
+- Fixed a permissions issue where any channel member could click buttons on a menu opened by an admin and act with the admin's permissions
+- Removed the discord-components dependency and `lists.json` (it only fed the dropdowns; existing `lists.json` files are ignored and can be deleted)
+
 ##v0.7.3 - 2022-09-03
 - Locked Discord.py on 1.7.3 and discord-components to archived version
 - Add privileged message intent to bot instance

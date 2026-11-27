@@ -3,7 +3,6 @@ from datetime import datetime
 
 from .aliases import Aliases
 from .config import Config
-from .lists import Lists
 from .paginator import Paginator
 from .polling import Polling
 from .servers import Servers
@@ -15,7 +14,6 @@ aliases = Aliases()
 SteamPlayer.set_aliases(aliases)
 aliases.load_teams()
 polling = Polling()
-lists = Lists()
 
 
 def user_action_log(ctx, message, log_level=logging.INFO):
@@ -34,5 +32,4 @@ __all__ = [
     "Paginator",
     "user_action_log",
     "polling",
-    "lists",
 ]
