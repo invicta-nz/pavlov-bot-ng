@@ -3,55 +3,42 @@ Discord bot to inferface with Pavlov VR RCON
 
 
 # Setup
-*This setup guide assumes you are running Ubuntu 18.04 or later. Later versions may already have required python3.8 version. It also assumes you are running the bot on the same server running pavlovserver following setup guide found [here](http://wiki.pavlov-vr.com/index.php?title=Dedicated_server).*
+*This setup guide assumes a Linux server, ideally the same one running pavlovserver following the setup guide found [here](http://wiki.pavlov-vr.com/index.php?title=Dedicated_server). Ubuntu 24.04 or later already ships the required Python 3.12; on older releases uv (below) installs it for you.*
 
 ## Prerequisites
-- pip3    
-- python3.8    
+- Python 3.12
 - pipenv
 
-## Installing pip3
-`sudo apt install python3-pip`
-
-## Installing python3.8 (required for Ubuntu prior to 20.04)
-Get your system up to date and install some prerequisites 
+## Installing Python 3.12 and pipenv
+Log in as the user that will run the bot (the steam user if following the pavlovserver guide). [uv](https://docs.astral.sh/uv/) installs both into that user's home directory, without root and without touching the system Python:
 ```
-sudo apt update
-sudo apt upgrade
-sudo apt install software-properties-common
+su - steam
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv python install 3.12
+uv tool install pipenv
 ```
-
-Install PPA for Python3.8 by adding the deadsnakes PPA to your system’s sources list:
-
-```
-sudo add-apt-repository ppa:deadsnakes/ppa
-```
-When prompted press Enter to continue
-
-Once the repository is enabled, install Python 3.8 with:
-
-```
-sudo apt install python3.8
-```
-
-Verify that the installation was successful by typing:
-```
-python3.8 --version
-```
+Log out and back in (or run `source ~/.profile`) so `~/.local/bin` is on your PATH, then check with `pipenv --version`.
 
 ## Getting pavlov-bot code from github and creating config files
-*Log in as steam user (or whatever user will run bot. This assumes steam user used for pavlovserver as documented [here](http://wiki.pavlov-vr.com/index.php?title=Dedicated_server)) and run following commands*
-
+*As the steam user (or whatever user will run the bot):*
 
 ```
-su - steam 
-
 cd ~ && git clone https://github.com/makupi/pavlov-bot
 ```
-Copy file config.json.default file from Examples directory to `/home/steam/pavlov-bot/config.json` with following single line:
+Copy config.json.default from the Examples directory to `/home/steam/pavlov-bot/config.json`:
 ```json
-{"prefix": ";", "token": "replacemewithdiscordtoken"}
+{"prefix": ";", "token": "replacemewithdiscordtoken", "default_server": "default", "apiPATH": "https://api.mod.io/v1", "apiKEY": "replacemewithmodioapikey", "pav_push_URL": ""}
 ```
+* `apiPATH` / `apiKEY`: map names and images are looked up on mod.io. Get an API key from your mod.io account's API access page.
+* `pav_push_URL`: URL of a master server list in JSON, only needed for `;pushservers`. Leave it empty if you don't use that command.
+
+**Keeping secrets out of config.json (recommended):** the bot reads the Discord token from the `DISCORD_TOKEN` environment variable and the mod.io key from `MODIO_API_KEY`, and these take priority over `token` and `apiKEY` in config.json. The simplest way is a `.env` file in the bot directory, which `pipenv run` loads automatically and git ignores:
+```
+cd ~/pavlov-bot
+printf 'DISCORD_TOKEN=your-bot-token\nMODIO_API_KEY=your-modio-key\n' > .env
+chmod 600 .env
+```
+You can then leave the placeholders in config.json.
 
 Copy servers.json.default file from Examples directory to `/home/steam/pavlov-bot/servers.json` and edit as required for your servers. Admins in servers.json are discordIDs of the admin users ([how to find user-ids](https://support.discord.com/hc/en-us/articles/206346498-Where-can-I-find-my-User-Server-Message-ID-)) and IP, port are as required to get to the rcon severs and password is the unhashed password setup in RconSettings.txt.
 
@@ -67,22 +54,17 @@ If you only have one server, if you name it `default` in servers.json and you ca
 
 ## Setup your bot with discord
 Follow instructions [here](https://discordpy.readthedocs.io/en/latest/discord.html#).    
-Obtain the bot token and install in config.json
+Obtain the bot token and put it in `.env` as `DISCORD_TOKEN` (see above), or in config.json.
 
-**NOTE**: Recent changes to discord require you to go to the configuration of the bot at https://discord.com/developers/applications/ and under "bot" settings enable "Message content Intent" 
-
-
-## Installing pipenv
-As root user run the following command    
-`pip3 install pipenv`
+**NOTE**: Go to the configuration of the bot at https://discord.com/developers/applications/ and under "Bot" settings enable **Message Content Intent**. Without it the bot can't read commands.
 
 ## Setup of pipenv for pavlov-bot
-login as steam user    
-`cd ~/pavlov-bot && pipenv install`
+As the steam user:    
+`cd ~/pavlov-bot && pipenv --python 3.12 sync`
 
 ## Test startup of bot
-As steam user run the following command    
-`cd ~/pavlov-bot && /usr/local/bin/pipenv run python3.8 run.py`
+As the steam user run the following command (always from the bot directory)    
+`cd ~/pavlov-bot && pipenv run python run.py`
 
 Go to your discord channel that the bot has been invited to and allowed to read and write to and try a few commands to test. Suggest ``;help`` and ``;info`` as good starters, then ``;servers`` to see if your server.json was read correctly. 
 
@@ -96,7 +78,7 @@ Description=Pavlov-bot
 [Service]
 Type=simple
 WorkingDirectory=/home/steam/pavlov-bot
-ExecStart=/usr/local/bin/pipenv run python3.8 run.py
+ExecStart=/home/steam/.local/bin/pipenv run python run.py
 RestartSec=1
 Restart=always
 User=steam
@@ -108,6 +90,7 @@ WantedBy = multi-user.target
 
 As root run following commands:
 ```
+systemctl daemon-reload
 systemctl enable pavlov-bot
 systemctl start pavlov-bot
 ```
@@ -131,6 +114,22 @@ To update from master as steam user:
 Then restart your bot to run version with recent changes. If following this guide:
 
 ``systemctl restart pavlov-bot``
+
+### Upgrading from 0.8.x or earlier to 0.9.0
+0.9.0 moves to Python 3.12 and discord.py 2.x, so the bot's environment has to be rebuilt once:
+1. Install Python 3.12 and pipenv as described in [Installing Python 3.12 and pipenv](#installing-python-312-and-pipenv).
+2. Rebuild the environment:
+   ```
+   cd /home/steam/pavlov-bot
+   git pull
+   pipenv --rm
+   pipenv --python 3.12 sync
+   ```
+3. Make sure **Message Content Intent** is enabled for your bot in the developer portal (see above).
+4. If you use `;maps` / `;anyoneplaying` map names, add `apiPATH` and `apiKEY` to config.json (or `MODIO_API_KEY` to `.env`).
+5. Update `ExecStart` in your systemd service to `/home/steam/.local/bin/pipenv run python run.py` (replace `python3.8`), then `systemctl daemon-reload` and `systemctl restart pavlov-bot`.
+
+To roll back: `git checkout v0.8.0`, then `pipenv --rm && pipenv --python 3.9 sync`.
 
 
 # Roles and permissions

@@ -18,26 +18,25 @@ A Discord bot (discord.py) that controls Pavlov VR dedicated servers over RCON, 
 ## Commands
 
 ```bash
-pipenv install                    # install deps (pipenv sync to match Pipfile.lock exactly)
-pipenv run python3 run.py         # run the bot; must be run from the repo root
+pipenv --python 3.12 sync         # install exactly what Pipfile.lock pins
+pipenv run python run.py          # run the bot; must be run from the repo root (font path is relative)
 python3 -m py_compile bot/cogs/*.py bot/utils/*.py   # quick syntax check
 ```
 
 There is no test suite, linter config or CI. The only way to verify behaviour is to run the bot against a Discord token and a real Pavlov RCON server.
 
-**Dependency pins matter:** `discord-py==1.7.3` is pinned on purpose. The code uses the 1.x API (sync `load_extension`, `def setup(bot)`, `bot.add_cog`), so upgrading to discord.py 2.x without the changes in `MIGRATION_PLAN.md` breaks the whole bot. The README targets Python 3.8. Since 0.8.0 there are no buttons or dropdowns (discord-components was removed); don't add components until the bot is on discord.py 2.x, then use `discord.ui` with an `interaction_check`.
+**Versions:** Python 3.12, `discord-py==2.7.1` (pinned exactly; API v10). Cogs use the 2.x async API: `async def setup(bot)` / `await bot.add_cog(...)`, and one-time startup work belongs in `PavlovBot.setup_hook` or a cog's `cog_load`, never `on_ready` (it fires again on every reconnect). There are no buttons or dropdowns (removed in 0.8.0); if you add any, use `discord.ui` with an `interaction_check` that verifies the clicking user. Outbound HTTP goes through the shared `bot.aiohttp` session (10 s timeout), never `subprocess`/`curl`.
 
 ## Runtime config (JSON files in the working directory)
 
 Each `bot/utils/*` loader reads its file from the current working directory and creates an empty default if it's missing. All of these files are gitignored; templates live in `Examples/*.json.default`.
 
-- `config.json`: `prefix`, `token`, `default_server`, plus the mod.io keys `apiPATH`, `apiKEY` and `pav_push_URL` (master-server list for `;pushserver`). The mod.io keys aren't in the example file yet.
+- `config.json`: `prefix`, `token`, `default_server`, plus the mod.io keys `apiPATH`, `apiKEY` and `pav_push_URL` (master-server list for `;pushservers`). The env vars `DISCORD_TOKEN` and `MODIO_API_KEY` override `token` and `apiKEY`; `pipenv run` loads them from a gitignored `.env`. Never put secrets in code.
 - `servers.json`: server name → `{ip, port, password, admins: [discord user ids]}`. Lookups are case-insensitive.
 - `aliases.json`: map, player and team aliases.
 - `commands.json`: shell commands that `;command` runs on the host.
 - `polling.json`: background polling and autobalance jobs.
 
-`Config.store()` writes back only `prefix` and `token`, so calling it drops every other key.
 
 ## Architecture
 

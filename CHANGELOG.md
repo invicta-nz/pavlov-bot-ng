@@ -1,5 +1,16 @@
 # Changelog
 
+##v0.9.0 - 2026-11-28
+**Breaking upgrade: needs Python 3.12 and a rebuilt pipenv environment.** See "Upgrading from 0.8.x or earlier to 0.9.0" in the README.
+- Upgraded to discord.py 2.7.1 (Discord API v10) and Python 3.12, from discord.py 1.7.3 on API v7, which Discord has deprecated. All dependencies updated.
+- The bot now requests the Message Content intent in code; it must also be enabled in the Discord developer portal
+- The Discord token and mod.io API key can be set with the `DISCORD_TOKEN` and `MODIO_API_KEY` environment variables (or a `.env` file), so they don't need to be in config.json
+- mod.io map lookups and `;pushservers` no longer block the bot while waiting for a slow or unreachable web server (10 second timeout), and map names are cached for 24 hours
+- Polling no longer starts duplicate player-count / autobalance loops after the bot reconnects to Discord
+- Fixed `;anyoneplaying` and `;pushservers` images for current Pillow; long tables are no longer cut off at the bottom
+- Fixed `;info` crashing when used in a DM
+- `Examples/config.json.default` now includes the mod.io settings
+
 ##v0.8.0 - 2026-11-28
 - Removed the button and dropdown UI: `;menu` and `;gamesetup` are gone, and `;switchmap` and `;teamsetup` no longer post follow-up buttons. Every action they offered is still available as a typed command (`;matchsetup`, `;switchmap`, `;resetsnd`, `;kick`, `;ban`, `;giveitem`, etc.)
 - Fixed a permissions issue where any channel member could click buttons on a menu opened by an admin and act with the admin's permissions

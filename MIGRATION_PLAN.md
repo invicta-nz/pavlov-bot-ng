@@ -2,6 +2,8 @@
 
 Review date: 2026-11-28 · Bot version: 0.7.3 (`bot/__init__.py:20`) · No code was changed for this review.
 
+**Status (2026-11-28):** Phases 0–1 shipped as v0.8.0; Phases 2–4 done as v0.9.0 (Python 3.12, discord.py 2.7.1). Phase 5 (slash commands) is optional and not started.
+
 **Decision (2026-11-28):** the buttons and dropdowns are rarely used, so they are **removed instead of ported**. That takes the largest and riskiest part out of the migration, and the security issue in the current menus goes with it.
 
 ## 1. Current stack
