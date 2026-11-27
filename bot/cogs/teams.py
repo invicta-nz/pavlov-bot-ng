@@ -15,7 +15,7 @@ class Teams(commands.Cog):
     async def on_ready(self):
         logging.info(f"{type(self).__name__} Cog ready.")
 
-    @commands.group(pass_context=True, aliases=["ringer"])
+    @commands.group(aliases=["ringer"])
     async def ringers(self, ctx):
         pass
 
@@ -127,5 +127,5 @@ class Teams(commands.Cog):
         await ctx.send(embed=embed)
 
 
-def setup(bot):
-    bot.add_cog(Teams(bot))
+async def setup(bot):
+    await bot.add_cog(Teams(bot))

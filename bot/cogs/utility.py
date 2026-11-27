@@ -50,14 +50,14 @@ class Utility(commands.Cog):
         """`{prefix}info` - *Shows software versions and status of the bot*"""
         embed = discord.Embed(title="Pavlov-Bot")
         # embed.url = f"https://top.gg/bot/{self.bot.user.id}"
-        embed.set_thumbnail(url=self.bot.user.avatar_url)
+        embed.set_thumbnail(url=self.bot.user.display_avatar.url)
         embed.add_field(
             name="Bot Stats",
             value=f"```py\n"
             f"Guilds: {len(self.bot.guilds)}\n"
             f"Users: {len(self.bot.users)}\n"
             f"Shards: {self.bot.shard_count}\n"
-            f"Shard ID: {ctx.guild.shard_id}```",
+            f"Shard ID: {ctx.guild.shard_id if ctx.guild else 'n/a (DM)'}```",
             inline=False,
         )
         embed.add_field(
@@ -71,5 +71,5 @@ class Utility(commands.Cog):
         await ctx.send(embed=embed)
 
 
-def setup(bot):
-    bot.add_cog(Utility(bot))
+async def setup(bot):
+    await bot.add_cog(Utility(bot))

@@ -13,5 +13,5 @@ class Name(commands.Cog):
         logging.info(f"{type(self).__name__} Cog ready.")
 
 
-def setup(bot):
-    bot.add_cog(Name(bot))
+async def setup(bot):
+    await bot.add_cog(Name(bot))

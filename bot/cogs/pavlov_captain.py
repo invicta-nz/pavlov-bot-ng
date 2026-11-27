@@ -224,5 +224,5 @@ class PavlovCaptain(commands.Cog):
                 embed = discord.Embed(title=f"Pin {pin} successfully set")
         await ctx.send(embed=embed)
 
-def setup(bot):
-    bot.add_cog(PavlovCaptain(bot))
+async def setup(bot):
+    await bot.add_cog(PavlovCaptain(bot))

@@ -17,7 +17,9 @@ polling = Polling()
 
 
 def user_action_log(ctx, message, log_level=logging.INFO):
-    name = f"{ctx.author.name}#{ctx.author.discriminator}"
+    name = ctx.author.name
+    if ctx.author.discriminator not in ("0", "0000"):
+        name = f"{name}#{ctx.author.discriminator}"
     logging.log(log_level, f"USER: {name} <{ctx.author.id}> -- {message}")
     file_object = open("user_action_log.txt", "a")
     file_object.write(f"{datetime.now()} - USER: {name} <{ctx.author.id}> -- {message}\n")

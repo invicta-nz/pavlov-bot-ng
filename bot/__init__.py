@@ -26,17 +26,33 @@ async def get_prefix(_bot, message):
     #    prefix = get_guild_prefix(_bot, message.guild.id)
     return commands.when_mentioned_or(prefix)(_bot, message)
 
+HTTP_TIMEOUT = 10  # seconds, for outbound web requests (mod.io, master server list)
+
+
+class PavlovBot(commands.AutoShardedBot):
+    async def setup_hook(self):
+        # Runs once before connecting; on_ready can fire again after every reconnect.
+        self.aiohttp = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT))
+        await load_extensions(self)
+
+    async def close(self):
+        await super().close()
+        if getattr(self, "aiohttp", None):
+            await self.aiohttp.close()
+
+
 intents = discord.Intents.default()
 intents.messages = True
-bot = commands.AutoShardedBot(command_prefix=get_prefix, case_insensitive=True, intents=intents)
+intents.message_content = True  # privileged: also enable "Message Content Intent" in the developer portal
+bot = PavlovBot(
+    command_prefix=get_prefix, case_insensitive=True, intents=intents, help_command=None
+)
 bot.version = __version__
-bot.remove_command("help")
 
 
 @bot.event
 async def on_ready():
     bot.invite = invite_link.format(bot.user.id)
-    bot.aiohttp = aiohttp.ClientSession()
     await bot.change_presence(activity=discord.Game(f"v{__version__}"))
     logging.info(
         f"""Logged in as {bot.user}..
@@ -76,7 +92,7 @@ async def on_command_error(ctx, error):
 @bot.before_invoke
 async def before_invoke(ctx):
     ctx.batch_exec = False
-    await ctx.trigger_typing()
+    await ctx.typing()
     user_action_log(ctx, f"INVOKED {ctx.command.name.upper():<10} args: {ctx.args[2:]}")
 
 
@@ -86,14 +102,14 @@ def extensions():
         yield file.as_posix()[:-3].replace("/", ".")
 
 
-def load_extensions(_bot):
+async def load_extensions(_bot):
     for ext in extensions():
         try:
-            _bot.load_extension(ext)
-        except Exception as ex:
-            logging.error(f"Failed to load extension {ext} - exception: {ex}")
+            await _bot.load_extension(ext)
+        except Exception:
+            logging.exception(f"Failed to load extension {ext}")
 
 
 def run():
-    load_extensions(bot)
-    bot.run(config.token)
+    # log_handler=None keeps the logging set up above instead of adding discord.py's own handler
+    bot.run(config.token, log_handler=None)

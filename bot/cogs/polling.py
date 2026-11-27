@@ -15,9 +15,9 @@ class Polling(commands.Cog):
         self.bot = bot
         self._tasks = dict()
 
-    @commands.Cog.listener()
-    async def on_ready(self):
-        logging.info(f"{type(self).__name__} Cog ready.")
+    async def cog_load(self):
+        # Runs once when the cog is loaded. Starting the polls in on_ready would
+        # start a duplicate set after every gateway reconnect.
         polls = polling.get_names()
         for poll in polls:
             poll_config = polling.get(poll)
@@ -31,9 +31,19 @@ class Polling(commands.Cog):
                         poll,
                     )
                 )
-                self._tasks[poll] = task
+                self._tasks[(poll, server)] = task
+
+    async def cog_unload(self):
+        for task in self._tasks.values():
+            task.cancel()
+        self._tasks.clear()
+
+    @commands.Cog.listener()
+    async def on_ready(self):
+        logging.info(f"{type(self).__name__} Cog ready.")
 
     async def new_poll(self, poll_config: dict, server: str, name: str):
+        await self.bot.wait_until_ready()
         polling_type = poll_config.get("type").lower()
         interval = poll_config.get("polling_interval") * 60
         state = None
@@ -227,5 +237,5 @@ class Polling(commands.Cog):
                 return ctx
 
 
-def setup(bot):
-    bot.add_cog(Polling(bot))
+async def setup(bot):
+    await bot.add_cog(Polling(bot))

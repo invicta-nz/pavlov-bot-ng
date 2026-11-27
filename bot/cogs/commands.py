@@ -28,5 +28,5 @@ class Commands(commands.Cog):
         await ctx.send(f"Execution of command `{command_name}` done.")
 
 
-def setup(bot):
-    bot.add_cog(Commands(bot))
+async def setup(bot):
+    await bot.add_cog(Commands(bot))

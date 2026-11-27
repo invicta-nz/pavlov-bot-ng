@@ -13,16 +13,13 @@ FONT = ImageFont.truetype(ROBOTO_MONO, FONTSIZE)
 
 
 def text_to_image(text: str, file_name: str) -> discord.File:
-
-    text_w, text_h = list(), list()
-
-    for line in text.split("\n"):
-        w, h = FONT.getsize(line)
-        text_w.append(w)
-        text_h.append(h)
+    # Measure the whole block as draw.text will lay it out (FONT.getsize was removed in Pillow 10)
+    _, _, text_w, text_h = ImageDraw.Draw(Image.new("RGBA", (1, 1))).multiline_textbbox(
+        (0, 0), text, font=FONT
+    )
 
     image = Image.new(
-        "RGBA", (max(text_w) + W_TEXT_PADDING, sum(text_h) + H_TEXT_PADDING), BACKGROUND
+        "RGBA", (int(text_w) + W_TEXT_PADDING, int(text_h) + H_TEXT_PADDING), BACKGROUND
     )
     draw = ImageDraw.Draw(image)
 

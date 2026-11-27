@@ -360,5 +360,5 @@ class PavlovMod(commands.Cog):
         embed = discord.Embed(title=f"**RemoveMapRotation {map_id} {game_mode} ** \n")
         embed = await parse_player_command_results(ctx, data, embed, server_name)
         await ctx.send(embed=embed)
-def setup(bot):
-    bot.add_cog(PavlovMod(bot))
+async def setup(bot):
+    await bot.add_cog(PavlovMod(bot))

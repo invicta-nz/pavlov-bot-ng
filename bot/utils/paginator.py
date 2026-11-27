@@ -106,7 +106,7 @@ class Paginator:
         timeout: int = 300,
         footer_text: str = "",
     ):
-        ctx.bot.loop.create_task(self._create(ctx, embed, timeout, footer_text))
+        asyncio.create_task(self._create(ctx, embed, timeout, footer_text))
 
     async def _create(
         self,

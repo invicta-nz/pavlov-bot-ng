@@ -78,7 +78,7 @@ class Pavlov(commands.Cog):
         embed = discord.Embed(title="Servers", description="\n- ".join([""] + server_names))
         await ctx.send(embed=embed)
 
-    @commands.group(invoke_without_command=True, pass_context=True, aliases=["alias"])
+    @commands.group(invoke_without_command=True, aliases=["alias"])
     async def aliases(self, ctx):
         """`{prefix}aliases` - *Lists available aliases*"""
         await self.maps_aliases(ctx)
@@ -485,5 +485,5 @@ class Pavlov(commands.Cog):
         await ctx.send(file=file)
 
 
-def setup(bot):
-    bot.add_cog(Pavlov(bot))
+async def setup(bot):
+    await bot.add_cog(Pavlov(bot))
