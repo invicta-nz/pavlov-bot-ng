@@ -35,13 +35,15 @@ class PavlovMod(commands.Cog):
         if server_name.casefold() != "all":
             if not await check_perm_moderator(ctx, server_name):
                 return
+        # "all": one permission message if the user is a moderator nowhere, then
+        # act quietly on just the servers they moderate (always at least one).
+        elif not await check_perm_moderator(ctx, global_check=True):
+            return
         player = SteamPlayer.convert(player_arg)
         banned_servers = []
         if server_name.casefold() == "all":
             for server in servers.get_names():
-                if not await check_perm_moderator(ctx, server):
-                    pass
-                else:
+                if await check_perm_moderator(ctx, server, sub_check=True):
                     data, _ = await exec_server_command(ctx, server, f"Ban {player.unique_id}")
                     banned_servers.append(server)
         else:
@@ -116,13 +118,15 @@ class PavlovMod(commands.Cog):
         if server_name.casefold() != "all":
             if not await check_perm_moderator(ctx, server_name):
                 return
+        # "all": one permission message if the user is a moderator nowhere, then
+        # act quietly on just the servers they moderate (always at least one).
+        elif not await check_perm_moderator(ctx, global_check=True):
+            return
         player = SteamPlayer.convert(player_arg)
         unbanned_servers = []
         if server_name.casefold() == "all":
             for server in servers.get_names():
-                if not await check_perm_moderator(ctx, server):
-                    pass
-                else:
+                if await check_perm_moderator(ctx, server, sub_check=True):
                     data, _ = await exec_server_command(ctx, server, f"Unban {player.unique_id}")
                     unbanned_servers.append(server)
         else:
