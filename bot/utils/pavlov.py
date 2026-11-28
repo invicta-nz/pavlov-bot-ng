@@ -54,8 +54,11 @@ def check_has_any_role(
     server_name: str = None,
     global_check: bool = True,
 ):
+    roles = getattr(ctx.author, "roles", None)
+    if roles is None:  # in a DM the author is a User, which has no server roles
+        return False
     for super_role in super_roles:
-        super_role = discord.utils.get(ctx.author.roles, name=super_role)
+        super_role = discord.utils.get(roles, name=super_role)
         if super_role is not None:
             return True
 
@@ -67,7 +70,7 @@ def check_has_any_role(
         role_names.append(role_format.format(server_name))
 
     for role_name in role_names:
-        r = discord.utils.get(ctx.author.roles, name=role_name)
+        r = discord.utils.get(roles, name=role_name)
         if r is not None:
             return True
     return False
