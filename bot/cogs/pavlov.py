@@ -1,5 +1,4 @@
 import logging
-import re
 import sys
 import traceback
 import time
@@ -8,7 +7,6 @@ from datetime import datetime
 
 import aiohttp
 import discord
-from bs4 import BeautifulSoup
 from discord.ext import commands
 
 from bot.utils import Paginator, aliases, config, servers
@@ -38,14 +36,6 @@ PUSHSERVER_ROW_FORMAT = (
     "{server_name:^32.32} | {map_name:^24.24} "
     "| {player_max:^6} | {player_count:^6}"
 )
-
-async def fetch(session, url):
-    response = await session.get(url)
-    try:
-        return await response.text()
-    except aiohttp.ContentTypeError:
-        return None
-
 
 class Pavlov(commands.Cog):
     def __init__(self, bot):

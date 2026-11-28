@@ -135,7 +135,6 @@ class PavlovCaptain(commands.Cog):
         **Requires**: Captain permissions or higher for the server
         **Example**: `{prefix}matchsetup ct_team t_team servername`
         """
-        print(team_a_name, team_b_name, server_name)
         if not await check_perm_captain(ctx, server_name):
             return
         before = datetime.now()
