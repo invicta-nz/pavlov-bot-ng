@@ -90,6 +90,7 @@ The existing `new_poll` loop sleeps for a fixed interval. For `mapshuffle`, slee
 
 `;shufflemaps <job> [server] [dry]` (moderator or above):
 - Runs one shuffle now, using a job's settings.
+- Without a server it uses `default_server` from config.json; `all` runs on every server in the job. The server must be one of the job's servers.
 - `dry` shows the plan without changing anything.
 
 It reuses the same function as the scheduled run. The name avoids clashing with the existing `;rotatemap` / `;next`, which skips to the next map.
@@ -108,8 +109,7 @@ These are Pavlov RCON behaviours the code depends on. None of them is visible fr
 | File | Change |
 |---|---|
 | `bot/utils/mapshuffle.py` | new: `plan_shuffle`, `next_run_delay` |
-| `bot/cogs/polling.py` | `mapshuffle` type: schedule, apply, report |
-| `bot/cogs/pavlov_mod.py` | `;shufflemaps` command |
+| `bot/cogs/polling.py` | `mapshuffle` type: schedule, apply, report; `;shufflemaps` command (next to the job it runs) |
 | `Examples/polling.json.default` | example `mapshuffle` job |
 | `tests/test_mapshuffle.py` | new: first unit tests in the repo (pytest as a dev dependency) |
 | README, CHANGELOG, `bot/__init__.py` | docs and version 0.10.0 |

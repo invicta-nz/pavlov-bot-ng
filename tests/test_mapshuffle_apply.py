@@ -168,8 +168,15 @@ class Ctx:
         self.sent.append(kw["embed"])
 
 
-def cmd_env(env, allowed=("push1", "push2")):
-    jobs = {"dailymaps": JOB, "playerpoll": {"type": "player"}}
+DEFAULT = polling_cog.config.default_server  # what config.json's default_server was at import
+
+
+def cmd_env(env, allowed=("push1", "push2", DEFAULT)):
+    jobs = {
+        "dailymaps": JOB,
+        "withdefault": dict(JOB, servers=[DEFAULT, "push2"]),
+        "playerpoll": {"type": "player"},
+    }
 
     class Polls:
         PollingSettingsNotFoundError = KeyError
@@ -200,18 +207,42 @@ def test_command_server_must_belong_to_job(env):
     assert "isn't one of" in ctx.sent[0].description
 
 
-def test_command_dry_without_server_runs_all_job_servers(env):
+def test_command_without_server_uses_default_server(env):
+    use(env, FakeServer([("UGC1000", "PUSH")]))
+    cmd = cmd_env(env)
+    ctx = Ctx()
+    run(cmd(env.cog, ctx, "withdefault"))  # server_name left at its default
+    assert [e.title for e in ctx.sent] == [f"Map shuffle on `{DEFAULT}`"]
+
+
+def test_command_dry_without_server_previews_default_server(env):
     srv = use(env, FakeServer([("UGC1000", "PUSH")]))
     cmd = cmd_env(env)
     ctx = Ctx()
-    run(cmd(env.cog, ctx, "dailymaps", "dry"))
+    run(cmd(env.cog, ctx, "withdefault", "dry"))
+    assert [e.title for e in ctx.sent] == [f"Map shuffle on `{DEFAULT}` (dry run, nothing changed)"]
+    assert srv.log == ["MapList"]
+
+
+def test_command_default_server_not_in_job(env):
+    cmd = cmd_env(env)
+    ctx = Ctx()
+    run(cmd(env.cog, ctx, "dailymaps"))  # job has push1/push2, not the default server
+    assert "isn't one of" in ctx.sent[0].description
+
+
+def test_command_all_dry_runs_every_job_server(env):
+    srv = use(env, FakeServer([("UGC1000", "PUSH")]))
+    cmd = cmd_env(env)
+    ctx = Ctx()
+    run(cmd(env.cog, ctx, "dailymaps", "all", "dry"))
     assert len(ctx.sent) == 2 and all("dry run" in e.title for e in ctx.sent)
     assert set(srv.log) == {"MapList"}
 
 
-def test_command_skips_servers_without_permission(env):
+def test_command_all_skips_servers_without_permission(env):
     use(env, FakeServer([("UGC1000", "PUSH")]))
     cmd = cmd_env(env, allowed=("push2",))
     ctx = Ctx()
-    run(cmd(env.cog, ctx, "dailymaps"))
+    run(cmd(env.cog, ctx, "dailymaps", "ALL"))
     assert [e.title for e in ctx.sent] == ["Map shuffle on `push2`"]

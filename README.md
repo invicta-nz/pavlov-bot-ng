@@ -169,7 +169,7 @@ Pavlov-bot now has the ability to constantly poll servers looking for players or
   * Every map currently in the rotation is removed, including stock maps. New maps are added first and old ones removed afterwards, so the rotation is never empty; if the server rejects an add, nothing is removed.
   * `map_count` (default 6), `game_mode` (default `PUSH`), `avoid_repeats` (default true: don't pick today's maps again when there are enough others), `dry_run` (default false: post what would change without changing it).
   * If the bot is offline at `shuffle_time`, that day is skipped.
-  * `;shufflemaps <job> [server] [dry]` runs a job immediately (moderator or above). Use `dry` to preview the picks first.
+  * `;shufflemaps <job> [server] [dry]` runs a job immediately (moderator or above). `<job>` is the job's name in polling.json, e.g. `dailymaps`. Without a server it uses `default_server` from config.json; use `all` for every server in the job. Add `dry` to preview the picks first, e.g. `;shufflemaps dailymaps dry`.
 
 ## Quest IDs and maps 
 

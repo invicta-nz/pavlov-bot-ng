@@ -2,7 +2,7 @@
 
 ##v0.10.0 - 2026-11-28
 - New daily map shuffle: a `mapshuffle` job in polling.json replaces a server's map rotation once a day (at a UTC time you choose) with maps picked at random from the map aliases, 6 by default, in PUSH mode by default, avoiding today's maps where possible. The new rotation is posted to a Discord channel. See "Polling features" in the README and the example in `Examples/polling.json.default`.
-- New `;shufflemaps <job> [server] [dry]` command (moderator or above) to run a shuffle now or preview it.
+- New `;shufflemaps <job> [server] [dry]` command (moderator or above) to run a shuffle now or preview it. Without a server it uses `default_server` from config.json; `all` runs it on every server in the job.
 - Added automated tests (`pipenv run pytest`); pytest is a dev dependency.
 
 ##v0.9.0 - 2026-11-28

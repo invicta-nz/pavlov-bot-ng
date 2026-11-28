@@ -6,7 +6,7 @@ from typing import Optional
 import discord
 from discord.ext import commands
 
-from bot.utils import aliases, polling, players
+from bot.utils import aliases, config, polling, players
 from bot.utils.mapshuffle import mapshuffle_settings, next_run_delay, plan_shuffle
 from bot.utils.pavlov import check_perm_moderator, exec_server_command
 
@@ -164,14 +164,16 @@ class Polling(commands.Cog):
                 await rcon.close()
 
     @commands.command()
-    async def shufflemaps(self, ctx, job_name: str, server_name: str = None, dry: str = None):
-        """`{prefix}shufflemaps <job> [server] [dry]` - *Run a daily map shuffle now*
-        **Description**: Runs a `mapshuffle` job from polling.json immediately: picks new maps from the map aliases and replaces the rotation. Add `dry` to only show what would change. Without a server, runs on all of the job's servers.
+    async def shufflemaps(
+        self, ctx, job_name: str, server_name: str = config.default_server, dry: str = None
+    ):
+        """`{prefix}shufflemaps <job> [server/all] [dry]` - *Run a daily map shuffle now*
+        **Description**: Runs a `mapshuffle` job from polling.json immediately: picks new maps from the map aliases and replaces the rotation. Without a server, uses the default server; `all` runs on every server in the job. Add `dry` to only show what would change.
         **Requires**: Moderator permissions or higher for the server
         **Example**: `{prefix}shufflemaps dailymaps push1 dry`
         """
-        if server_name is not None and server_name.lower() == "dry":
-            server_name, dry = None, "dry"
+        if server_name.lower() == "dry":  # ;shufflemaps <job> dry -> default server
+            server_name, dry = config.default_server, "dry"
         dry_run = dry is not None and dry.lower() == "dry"
         try:
             poll_config = polling.get(job_name)
@@ -185,7 +187,7 @@ class Polling(commands.Cog):
             return
         settings = mapshuffle_settings(poll_config)
         job_servers = poll_config.get("servers", [])
-        if server_name is None:
+        if server_name.lower() == "all":
             targets = job_servers
         else:
             targets = [s for s in job_servers if s.lower() == server_name.lower()]
