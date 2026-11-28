@@ -6,8 +6,12 @@ from typing import Optional
 import discord
 from discord.ext import commands
 
-from bot.utils import polling, players
-from bot.utils.pavlov import exec_server_command
+from bot.utils import aliases, polling, players
+from bot.utils.mapshuffle import mapshuffle_settings, next_run_delay, plan_shuffle
+from bot.utils.pavlov import check_perm_moderator, exec_server_command
+
+RCON_COMMAND_PAUSE = 0.1  # seconds between rotation changes, as ;matchsetup does
+EMBED_FIELD_LIMIT = 1000  # Discord allows 1024 characters per embed field
 
 
 class Polling(commands.Cog):
@@ -21,6 +25,12 @@ class Polling(commands.Cog):
         polls = polling.get_names()
         for poll in polls:
             poll_config = polling.get(poll)
+            if str(poll_config.get("type", "")).lower() == "mapshuffle":
+                try:
+                    mapshuffle_settings(poll_config)
+                except (ValueError, KeyError) as ex:
+                    logging.error(f"Task {poll} not started: {ex}")
+                    continue
             poll_servers = poll_config.get("servers")
             for server in poll_servers:
                 logging.info(f"Task {poll} created for server {server}")
@@ -45,6 +55,9 @@ class Polling(commands.Cog):
     async def new_poll(self, poll_config: dict, server: str, name: str):
         await self.bot.wait_until_ready()
         polling_type = poll_config.get("type").lower()
+        if polling_type == "mapshuffle":
+            await self.mapshuffle_loop(poll_config, server, name)
+            return
         interval = poll_config.get("polling_interval") * 60
         state = None
         ctx = None
@@ -61,6 +74,145 @@ class Polling(commands.Cog):
                     f"Exception occurred while trying to execute {name} on server {server}! Exception: {e}"
                 )
                 await asyncio.sleep(1)
+
+    async def mapshuffle_loop(self, poll_config: dict, server: str, name: str):
+        settings = mapshuffle_settings(poll_config)
+        while True:
+            delay = next_run_delay(settings["shuffle_time"])
+            logging.info(
+                f"Task {name}: next map shuffle on {server} at {settings['shuffle_time']} UTC "
+                f"(in {delay / 3600:.1f} h)"
+            )
+            await asyncio.sleep(delay)
+            logging.info(f"Executing Task {name} on server {server}")
+            try:
+                embed = await self.run_map_shuffle(server, settings, dry_run=settings["dry_run"])
+            except Exception as ex:
+                logging.exception(f"Task {name}: map shuffle on {server} failed")
+                embed = discord.Embed(
+                    title=f"Map shuffle on `{server}` failed",
+                    description=f"{type(ex).__name__}: {ex}. The rotation may be unchanged.",
+                )
+            channel = self.bot.get_channel(int(settings["channel"])) if settings["channel"] else None
+            if channel:
+                await channel.send(embed=embed)
+
+    async def run_map_shuffle(self, server: str, settings: dict, dry_run: bool = False) -> discord.Embed:
+        """Replace a server's map rotation with a random pick from the map aliases.
+
+        New maps are added before old ones are removed, so the rotation is never
+        empty; if any add fails, nothing is removed.
+        """
+        mode = settings["game_mode"].upper()
+        rcon = None
+        try:
+            data, rcon = await exec_server_command(None, server, "MapList")
+            current = [(m.get("MapId"), m.get("GameMode", "")) for m in data.get("MapList", [])]
+            plan = plan_shuffle(
+                current,
+                aliases.get_maps(),
+                count=settings["count"],
+                game_mode=mode,
+                exclude=settings["exclude"],
+                avoid_repeats=settings["avoid_repeats"],
+            )
+            title = f"Map shuffle on `{server}`" + (" (dry run, nothing changed)" if dry_run else "")
+            embed = discord.Embed(title=title)
+            _add_list_field(embed, f"New rotation ({mode})", [f"`{a}` {m}" for a, m in plan.picks])
+            _add_list_field(embed, "Removed", [f"{m} <{gm}>" for m, gm in plan.to_remove])
+            problems = list(plan.warnings)
+            if dry_run or not plan.picks:
+                _add_list_field(embed, "Warnings", problems)
+                return embed
+
+            failed_adds = []
+            for map_id in plan.to_add:
+                data, rcon = await exec_server_command(rcon, server, f"AddMapRotation {map_id} {mode}")
+                if not _succeeded(data):
+                    failed_adds.append(map_id)
+                await asyncio.sleep(RCON_COMMAND_PAUSE)
+            if failed_adds:
+                embed.title = f"Map shuffle on `{server}` stopped: adding maps failed"
+                embed.set_field_at(1, name="Removed", value="Nothing removed, old maps kept.")
+                problems.append(f"Server rejected AddMapRotation for: {', '.join(failed_adds)}")
+                _add_list_field(embed, "Warnings", problems)
+                return embed
+
+            failed_removes = []
+            for map_id, map_mode in plan.to_remove:
+                data, rcon = await exec_server_command(
+                    rcon, server, f"RemoveMapRotation {map_id} {map_mode}"
+                )
+                if not _succeeded(data):
+                    failed_removes.append(f"{map_id} <{map_mode}>")
+                await asyncio.sleep(RCON_COMMAND_PAUSE)
+            if failed_removes:
+                problems.append(f"Server rejected RemoveMapRotation for: {', '.join(failed_removes)}")
+
+            data, rcon = await exec_server_command(rcon, server, "MapList")
+            final = {(m.get("MapId"), str(m.get("GameMode", "")).upper()) for m in data.get("MapList", [])}
+            expected = {(m, mode) for _, m in plan.picks}
+            if final != expected:
+                problems.append(
+                    f"Rotation after the shuffle has {len(final)} entries and doesn't match the plan; "
+                    f"check `;maplist {server}`."
+                )
+            _add_list_field(embed, "Warnings", problems)
+            return embed
+        finally:
+            if rcon is not None:
+                await rcon.close()
+
+    @commands.command()
+    async def shufflemaps(self, ctx, job_name: str, server_name: str = None, dry: str = None):
+        """`{prefix}shufflemaps <job> [server] [dry]` - *Run a daily map shuffle now*
+        **Description**: Runs a `mapshuffle` job from polling.json immediately: picks new maps from the map aliases and replaces the rotation. Add `dry` to only show what would change. Without a server, runs on all of the job's servers.
+        **Requires**: Moderator permissions or higher for the server
+        **Example**: `{prefix}shufflemaps dailymaps push1 dry`
+        """
+        if server_name is not None and server_name.lower() == "dry":
+            server_name, dry = None, "dry"
+        dry_run = dry is not None and dry.lower() == "dry"
+        try:
+            poll_config = polling.get(job_name)
+        except polling.PollingSettingsNotFoundError:
+            poll_config = None
+        if not poll_config or str(poll_config.get("type", "")).lower() != "mapshuffle":
+            embed = discord.Embed(description=f"No `mapshuffle` job named `{job_name}` in polling.json.")
+            if ctx.batch_exec:
+                return embed.description
+            await ctx.send(embed=embed)
+            return
+        settings = mapshuffle_settings(poll_config)
+        job_servers = poll_config.get("servers", [])
+        if server_name is None:
+            targets = job_servers
+        else:
+            targets = [s for s in job_servers if s.lower() == server_name.lower()]
+            if not targets:
+                embed = discord.Embed(
+                    description=f"`{server_name}` isn't one of job `{job_name}`'s servers: {', '.join(job_servers)}"
+                )
+                if ctx.batch_exec:
+                    return embed.description
+                await ctx.send(embed=embed)
+                return
+        results = []
+        for server in targets:
+            if not await check_perm_moderator(ctx, server):
+                continue
+            try:
+                embed = await self.run_map_shuffle(server, settings, dry_run=dry_run)
+            except (ConnectionRefusedError, OSError, TimeoutError) as ex:
+                embed = discord.Embed(
+                    title=f"Map shuffle on `{server}` failed",
+                    description=f"Couldn't reach the server ({type(ex).__name__}). Rotation unchanged.",
+                )
+            results.append(embed)
+            if not ctx.batch_exec:
+                await ctx.send(embed=embed)
+        if ctx.batch_exec:
+            return "\n".join(e.title for e in results) or None
 
     async def player_polling(
         self,
@@ -239,3 +391,20 @@ class Polling(commands.Cog):
 
 async def setup(bot):
     await bot.add_cog(Polling(bot))
+
+
+def _succeeded(data) -> bool:
+    """RCON replies to rotation commands with {"Successful": true/false}. Anything
+    else is treated as a failure, so an unexpected reply never leads to removals."""
+    return isinstance(data, dict) and bool(data.get("Successful"))
+
+
+def _add_list_field(embed: discord.Embed, name: str, lines: list):
+    if not lines:
+        if name != "Warnings":
+            embed.add_field(name=name, value="None", inline=False)
+        return
+    value = "\n".join(lines)
+    if len(value) > EMBED_FIELD_LIMIT:
+        value = value[: EMBED_FIELD_LIMIT - 20].rsplit("\n", 1)[0] + "\n… (more)"
+    embed.add_field(name=name, value=value, inline=False)
