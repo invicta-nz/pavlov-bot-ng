@@ -1,7 +1,10 @@
 {
     "playerpoll1": {
         "type": "player",
-        "servers": ["server_alias1", "server_alias2"],
+        "servers": [
+            "server_alias1",
+            "server_alias2"
+        ],
         "polling_interval": 5,
         "polling_channel": 900210429043830814,
         "polling_role": 900500899166842911,
@@ -12,7 +15,9 @@
     },
     "playerpoll2": {
         "type": "player",
-        "servers": ["server_alias3"],
+        "servers": [
+            "server_alias3"
+        ],
         "polling_interval": 10,
         "polling_channel": 900210429043830814,
         "polling_role": 900500899166842911,
@@ -23,7 +28,9 @@
     },
     "autobalance": {
         "type": "autobalance",
-        "servers": ["serveralias4"],
+        "servers": [
+            "serveralias4"
+        ],
         "polling_interval": 1,
         "polling_channel": 721148700868608142,
         "polling_role": 900500899166842911,
@@ -32,5 +39,18 @@
         "autobalance_min_players": 1,
         "autobalance_tolerance": 1,
         "autobalance_testing": false
-        }
+    },
+    "dailymaps": {
+        "type": "mapshuffle",
+        "servers": [
+            "serveralias4"
+        ],
+        "shuffle_time": "05:00",
+        "map_count": 6,
+        "game_mode": "PUSH",
+        "polling_channel": 721148700868608142,
+        "exclude_aliases": [],
+        "avoid_repeats": true,
+        "dry_run": false
+    }
 }

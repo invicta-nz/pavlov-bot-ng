@@ -20,10 +20,10 @@ A Discord bot (discord.py) that controls Pavlov VR dedicated servers over RCON, 
 ```bash
 pipenv --python 3.12 sync         # install exactly what Pipfile.lock pins
 pipenv run python run.py          # run the bot; must be run from the repo root (font path is relative)
-python3 -m py_compile bot/cogs/*.py bot/utils/*.py   # quick syntax check
+pipenv install --dev && pipenv run pytest   # unit tests (tests/); run a single one with -k <name>
 ```
 
-There is no test suite, linter config or CI. The only way to verify behaviour is to run the bot against a Discord token and a real Pavlov RCON server.
+Tests cover the map shuffle (`bot/utils/mapshuffle.py`, and the apply step against a fake RCON server). `tests/conftest.py` runs them from a temp directory because importing the `bot` package creates config files in the working directory. Everything else still needs a live check against a Discord token and a real Pavlov RCON server. There is no linter config or CI.
 
 **Versions:** Python 3.12, `discord-py==2.7.1` (pinned exactly; API v10). Cogs use the 2.x async API: `async def setup(bot)` / `await bot.add_cog(...)`, and one-time startup work belongs in `PavlovBot.setup_hook` or a cog's `cog_load`, never `on_ready` (it fires again on every reconnect). There are no buttons or dropdowns (removed in 0.8.0); if you add any, use `discord.ui` with an `interaction_check` that verifies the clicking user. Outbound HTTP goes through the shared `bot.aiohttp` session (10 s timeout), never `subprocess`/`curl`.
 
@@ -35,7 +35,7 @@ Each `bot/utils/*` loader reads its file from the current working directory and 
 - `servers.json`: server name → `{ip, port, password, admins: [discord user ids]}`. Lookups are case-insensitive.
 - `aliases.json`: map, player and team aliases.
 - `commands.json`: shell commands that `;command` runs on the host.
-- `polling.json`: background polling and autobalance jobs.
+- `polling.json`: background jobs: player-count alerts, autobalance, and the daily map shuffle (`mapshuffle`, scheduled in UTC).
 
 
 ## Architecture
@@ -46,7 +46,7 @@ Each `bot/utils/*` loader reads its file from the current working directory and 
 - **Permissions** (`bot/utils/pavlov.py`) form a hierarchy: admin ⊃ moderator ⊃ captain. Admins are the Discord user IDs in `servers.json`. Mods and captains are Discord roles named `Mod-<server>` / `Captain-<server>`, and `Mod-bot` / `Captain-bot` grant that level on every server. Cogs are split by permission level: `pavlov.py` (everyone), `pavlov_captain.py`, `pavlov_mod.py`, `pavlov_admin.py`.
 - **`ctx.batch_exec`:** `before_invoke` resets it to False. `;batch` and `;repeat` (and `;anyoneplaying`) set it before re-invoking other commands, and commands then return their result instead of sending an embed. New commands must check it the way the existing ones do.
 - **Errors:** `on_command_error` in `bot/__init__.py` turns `ServerNotFoundError`, `AliasNotFoundError` and connection errors into user-facing embeds. Raise those from utils rather than handling them in each command.
-- **Players and maps:** `SteamPlayer.convert` is a discord.py argument converter that resolves player aliases. IDs that aren't aliases need a `q-` prefix. Map names and images come from the mod.io API (Pavlov game id 3959) in `Pavlov.get_map_alias`, which shells out to `curl`.
+- **Players and maps:** `SteamPlayer.convert` is a discord.py argument converter that resolves player aliases. IDs that aren't aliases need a `q-` prefix. Map names and images come from the mod.io API (Pavlov game id 3959) in `Pavlov.get_map_alias`, through `bot.aiohttp`, cached for 24 h.
 - Every command invocation is appended to `user_action_log.txt` in the working directory.
 
 ## Repo conventions

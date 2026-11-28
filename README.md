@@ -50,7 +50,7 @@ If you only have one server, if you name it `default` in servers.json and you ca
 
 *Optional advanced feature*: Copy commands.json.default file from Examples directory to `/home/steam/pavlov-bot/commands.json` and edit as required. By default, all commands require Admin permission unless the "permission" field contains "All", "Captain" or "Mod" which grants execution rights to that level and higher.  Note that all commands will be run as the steam user. If you want to allow commands to call scripts requiring root permission, you will need to configure sudo to allow this. 
 
-*Optional advanced feature*: Copy polling.json.default file from Examples directory to `/home/steam/pavlov-bot/polling.json` and edit as required. This feature allows for continuous monitoring of servers for player count and sending messages to discord at customizable low, medium and high player counts. Autobalance feature kicks/bans team killers and keeps teams numerically balanced (intended for PUSH servers)
+*Optional advanced feature*: Copy polling.json.default file from Examples directory to `/home/steam/pavlov-bot/polling.json` and edit as required. This feature allows for continuous monitoring of servers for player count and sending messages to discord at customizable low, medium and high player counts. Autobalance feature kicks/bans team killers and keeps teams numerically balanced (intended for PUSH servers). A daily map shuffle job can replace server map rotations with random maps from your aliases (see Polling features below)
 
 ## Setup your bot with discord
 Follow instructions [here](https://discordpy.readthedocs.io/en/latest/discord.html#).    
@@ -164,6 +164,12 @@ In addition to the implemented RCON commands, the bot has a few advanced functio
 Pavlov-bot now has the ability to constantly poll servers looking for players or conditions and either take actions or make discord posts. This is configured using polling.json (see example file)
 * Player polling: Monitors servers looking for players. Posts to Discord channels when player count hits low, med and high numbers and can ping roles.
 * Autobalance: Designed primarly for PUSH servers, this feature monitors the scoreboard for team killers and kicks or bans at your tolerance limit. Watches player count for the two teams and when enough players are present and the teams are unbalanced, forces players from high count team to low to keep games numerically balanced.   
+* Daily map shuffle (`"type": "mapshuffle"`): once a day at `shuffle_time` (**UTC**, HH:MM) it replaces each server's map rotation with maps picked at random from the map aliases in aliases.json, then posts the new rotation to `polling_channel`.
+  * Only aliases that point at workshop maps (`UGC…`) are picked; list any to skip in `exclude_aliases`.
+  * Every map currently in the rotation is removed, including stock maps. New maps are added first and old ones removed afterwards, so the rotation is never empty; if the server rejects an add, nothing is removed.
+  * `map_count` (default 6), `game_mode` (default `PUSH`), `avoid_repeats` (default true: don't pick today's maps again when there are enough others), `dry_run` (default false: post what would change without changing it).
+  * If the bot is offline at `shuffle_time`, that day is skipped.
+  * `;shufflemaps <job> [server] [dry]` runs a job immediately (moderator or above). Use `dry` to preview the picks first.
 
 ## Quest IDs and maps 
 
