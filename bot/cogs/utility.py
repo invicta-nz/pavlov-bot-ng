@@ -55,7 +55,7 @@ class Utility(commands.Cog):
             name="Bot Stats",
             value=f"```py\n"
             f"Guilds: {len(self.bot.guilds)}\n"
-            f"Users: {len(self.bot.users)}\n"
+            f"Cached users: {len(self.bot.users)}\n"
             f"Shards: {self.bot.shard_count}\n"
             f"Shard ID: {ctx.guild.shard_id if ctx.guild else 'n/a (DM)'}```",
             inline=False,

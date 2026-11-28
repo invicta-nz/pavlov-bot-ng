@@ -56,7 +56,7 @@ async def on_ready():
     await bot.change_presence(activity=discord.Game(f"v{__version__}"))
     logging.info(
         f"""Logged in as {bot.user}..
-        Serving {len(bot.users)} users in {len(bot.guilds)} guilds
+        Serving {len(bot.guilds)} guilds ({len(bot.users)} users cached)
         Invite: {invite_link.format(bot.user.id)}
     """
     )
