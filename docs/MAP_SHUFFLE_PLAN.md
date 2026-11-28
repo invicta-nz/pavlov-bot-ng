@@ -1,6 +1,6 @@
 # Daily Map Shuffle: Plan for v0.10.0
 
-Status: **implemented in v0.10.0** (2026-11-28). The live-server checks below still need doing.
+Status: **implemented in v0.10.0** (2026-11-28) and tested on a live server by the maintainer before release.
 
 ## Goal
 

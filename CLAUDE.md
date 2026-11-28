@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 
 
-Goal: migrate from discord-py 1.7.3 to discord.py 2.x and Discord API v10 and update all dependencies
+Done: the migration from discord.py 1.7.3 to discord.py 2.x / Discord API v10, with all dependencies updated, shipped in v0.9.0 (see `docs/MIGRATION_PLAN.md`).
 Keep the existing behaviour of commands unless I say otherwise.
 Work on one feature at a time.
 Never put tokens in code. Read them from the environment.
@@ -23,7 +23,7 @@ pipenv run python run.py          # run the bot; must be run from the repo root 
 pipenv install --dev && pipenv run pytest   # unit tests (tests/); run a single one with -k <name>
 ```
 
-Tests cover the map shuffle (`bot/utils/mapshuffle.py`, and the apply step against a fake RCON server). `tests/conftest.py` runs them from a temp directory because importing the `bot` package creates config files in the working directory. Everything else still needs a live check against a Discord token and a real Pavlov RCON server. There is no linter config or CI.
+Tests cover the map shuffle (`bot/utils/mapshuffle.py`, and the apply step against a fake RCON server) and the permission checks / `;ban all` (fake users, servers and RCON). `tests/conftest.py` runs them from a temp directory because importing the `bot` package creates config files in the working directory. Everything else still needs a live check against a Discord token and a real Pavlov RCON server. There is no linter config or CI.
 
 **Versions:** Python 3.12, `discord-py==2.7.1` (pinned exactly; API v10). Cogs use the 2.x async API: `async def setup(bot)` / `await bot.add_cog(...)`, and one-time startup work belongs in `PavlovBot.setup_hook` or a cog's `cog_load`, never `on_ready` (it fires again on every reconnect). There are no buttons or dropdowns (removed in 0.8.0); if you add any, use `discord.ui` with an `interaction_check` that verifies the clicking user. Outbound HTTP goes through the shared `bot.aiohttp` session (10 s timeout), never `subprocess`/`curl`.
 
