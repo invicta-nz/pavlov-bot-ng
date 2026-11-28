@@ -8,7 +8,7 @@
 - mod.io map lookups and `;pushservers` no longer block the bot while waiting for a slow or unreachable web server (10 second timeout), and map names are cached for 24 hours
 - Polling no longer starts duplicate player-count / autobalance loops after the bot reconnects to Discord
 - Fixed `;anyoneplaying` and `;pushservers` images for current Pillow; long tables are no longer cut off at the bottom
-- `;anyoneplaying` and `;pushservers` images use DejaVu Sans Mono Bold (dotted zero) so 0 and 8 are easy to tell apart, and the server/map name columns are 24 characters wide instead of 36 (46 for push server names), so the table shows larger in the chat preview. Longer names are cut off.
+- `;anyoneplaying` and `;pushservers` images use DejaVu Sans Mono Bold (dotted zero) so 0 and 8 are easy to tell apart, and the name columns are narrower so the tables show larger in the chat preview: in `;anyoneplaying` server and map names are 24 characters (were 36); in `;pushservers` server names are 32 (were 46), map names 24 (were 36), and the "Max Players" column is now "Max", 6 characters wide (was 15). Longer names are cut off.
 - Fixed `;info` crashing when used in a DM
 - `Examples/config.json.default` now includes the mod.io settings
 

@@ -35,8 +35,8 @@ ANYONEPLAYING_ROW_FORMAT = (
 )
 
 PUSHSERVER_ROW_FORMAT = (
-    "{server_name:^24.24} | {map_name:^24.24} "
-    "| {player_max:^15} | {player_count:^6}"
+    "{server_name:^32.32} | {map_name:^24.24} "
+    "| {player_max:^6} | {player_count:^6}"
 )
 
 async def fetch(session, url):
@@ -463,7 +463,7 @@ class Pavlov(commands.Cog):
         players_header = PUSHSERVER_ROW_FORMAT.format(
             server_name="Server Name",
             map_name="Map Name",
-            player_max="Max Players",
+            player_max="Max",
             player_count="Players",
         )
         desc = f"\n{players_header}\n{'-' * len(players_header)}\n"
