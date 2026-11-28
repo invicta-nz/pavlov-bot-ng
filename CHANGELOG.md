@@ -1,5 +1,13 @@
 # Changelog
 
+##v0.10.1 - 2026-11-28
+- Fixed `;ban all` / `;unban all`: a user who isn't a moderator on any server now gets one "only for Moderators" reply instead of no reply (the command crashed), and moderators no longer get a permission message for every server they don't moderate
+- Fixed captain and moderator commands crashing when used in a DM by someone who isn't an admin; they now get the normal permission reply
+- `;info` shows "Cached users", since the bot only counts users it has seen
+- `;anyoneplaying` server names are 32 characters wide, matching `;pushservers`
+- README: install from `invicta-nz/pavlov-bot-ng` (it pointed at the original `makupi/pavlov-bot`), plus a one-time step for existing installs to switch to it
+- Removed unused code, a debug print and the unused `beautifulsoup4` dependency
+
 ##v0.10.0 - 2026-11-28
 - New daily map shuffle: a `mapshuffle` job in polling.json replaces a server's map rotation once a day (at a UTC time you choose) with maps picked at random from the map aliases, 6 by default, in PUSH mode by default, avoiding today's maps where possible. The new rotation is posted to a Discord channel. See "Polling features" in the README and the example in `Examples/polling.json.default`.
 - New `;shufflemaps <job> [server] [dry]` command (moderator or above) to run a shuffle now or preview it. Without a server it uses `default_server` from config.json; `all` runs it on every server in the job.
