@@ -23,7 +23,7 @@ Log out and back in (or run `source ~/.profile`) so `~/.local/bin` is on your PA
 *As the steam user (or whatever user will run the bot):*
 
 ```
-cd ~ && git clone https://github.com/makupi/pavlov-bot
+cd ~ && git clone https://github.com/invicta-nz/pavlov-bot-ng pavlov-bot
 ```
 Copy config.json.default from the Examples directory to `/home/steam/pavlov-bot/config.json`:
 ```json
@@ -102,6 +102,16 @@ Follow the logs with:
 
 ## Updating codebase
 pavlov-bot is in active developement and new features will need to be checked out of the 'master' branch which we will try and keep stable. 
+
+**Installed from the original `makupi/pavlov-bot` repository?** Development has moved to `invicta-nz/pavlov-bot-ng`, so `git pull` there won't get any updates. Point your copy at the new repository once (your config files are untouched):
+```
+cd /home/steam/pavlov-bot
+git remote set-url origin https://github.com/invicta-nz/pavlov-bot-ng
+git fetch origin
+git checkout master
+git reset --hard origin/master
+```
+This discards local changes to tracked files; config.json, servers.json and the other config files are not tracked, so they are kept. Then follow the upgrade steps below if you're coming from 0.8.x or earlier.
 
 To update from master as steam user:
 
