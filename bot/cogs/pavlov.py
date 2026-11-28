@@ -30,12 +30,12 @@ MODIO_PAVLOV_GAME_ID = 3959
 MAP_CACHE_SECONDS = 24 * 60 * 60  # map names rarely change; avoids one mod.io request per map per command
 
 ANYONEPLAYING_ROW_FORMAT = (
-    "{alias:^15} | {server_name:^36.36} | {map_name:^36.36} "
+    "{alias:^15} | {server_name:^24.24} | {map_name:^24.24} "
     "| {map_alias:^15} | {player_count:^6}"
 )
 
 PUSHSERVER_ROW_FORMAT = (
-    "{server_name:^46.46} | {map_name:^36.36} "
+    "{server_name:^24.24} | {map_name:^24.24} "
     "| {player_max:^15} | {player_count:^6}"
 )
 

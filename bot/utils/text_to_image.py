@@ -8,8 +8,9 @@ H_TEXT_PADDING = 80
 FONTSIZE = 32
 BACKGROUND = (44, 47, 51)  # discord color
 TEXT_COLOR = (255, 255, 255)
-ROBOTO_MONO = "bot/utils/fonts/RobotoMono-Light.ttf"
-FONT = ImageFont.truetype(ROBOTO_MONO, FONTSIZE)
+# Bold with a dotted zero, so 0 and 8 stay distinct when Discord shrinks the image
+FONT_FILE = "bot/utils/fonts/DejaVuSansMono-Bold.ttf"
+FONT = ImageFont.truetype(FONT_FILE, FONTSIZE)
 
 
 def text_to_image(text: str, file_name: str) -> discord.File:
