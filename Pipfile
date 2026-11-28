@@ -10,7 +10,6 @@ pytest = "*"
 discord-py = "==2.7.1"
 aiohttp = "*"
 async-pavlov = "*"
-beautifulsoup4 = "*"
 pillow = "*"
 
 [requires]

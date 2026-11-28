@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "075de7a8f6961763493d125134a2036fdd7fb5159996db83b80be2fc4dc29d7e"
+            "sha256": "c97db768da803a5bac26a058386c8a1a603d861996fd4d5fb39b4f89938fb507"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -216,15 +216,6 @@
             ],
             "markers": "python_version >= '3.9'",
             "version": "==26.1.0"
-        },
-        "beautifulsoup4": {
-            "hashes": [
-                "sha256:288e3ca7d54b06f2ac191970bc275c1939cb46d450b255bf6718b04aa37ab4f7",
-                "sha256:d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9"
-            ],
-            "index": "pypi",
-            "markers": "python_full_version >= '3.7.0'",
-            "version": "==4.15.0"
         },
         "discord-py": {
             "hashes": [
@@ -769,14 +760,6 @@
             ],
             "markers": "python_version >= '3.10'",
             "version": "==0.5.4"
-        },
-        "soupsieve": {
-            "hashes": [
-                "sha256:13f70186c8f40bf8d0ff7bbab09a18fb149600b465269207b5e5b588f55fda08",
-                "sha256:7a390d1a57d1ab7bb228531e9b8a750a5ebf87db774e0ef6faeeac057d22a5bf"
-            ],
-            "markers": "python_full_version >= '3.11.5'",
-            "version": "==4.1.3"
         },
         "typing-extensions": {
             "hashes": [
